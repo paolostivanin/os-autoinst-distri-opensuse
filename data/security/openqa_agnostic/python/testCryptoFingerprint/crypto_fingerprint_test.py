@@ -136,10 +136,12 @@ def test_fips_diff(fingerprint):
     if not os.path.exists(base):
         pytest.skip("no fips_off snapshot on this system")
     p = run_tool([os.path.join(HERE, "diff.py"), base, os.path.join(OUT, "fingerprint.json"),
-                  "--approved", os.path.join(HERE, "approvals.json"), "--scope", f"fips_off-vs-{LABEL}"],
+                  "--approved", os.path.join(HERE, "approvals.json"), "--scope", f"fips_off-vs-{LABEL}", "--all"],
                  timeout=120)
+    # The uploaded diff keeps the approved lines, each with its reason
     with open(os.path.join(OUT, "fips_diff.txt"), "w") as f:
         f.write(p.stdout)
     assert p.returncode in (0, 1), f"diff.py failed: {p.stderr}"
-    lines = p.stdout.splitlines()
+    print(p.stderr.strip())
+    lines = [line for line in p.stdout.splitlines() if "  [approved: " not in line]
     assert p.returncode == 0, f"{len(lines)} unapproved change(s) FIPS off -> {MODE}:\n" + "\n".join(lines[:60])

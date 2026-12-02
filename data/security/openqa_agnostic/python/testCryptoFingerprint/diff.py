@@ -8,9 +8,10 @@ Semantics:
   * Lists are compared as sets (+value / -value), except lists of preference
     order (keys in ORDERED), where a reorder is reported as `~order`.
   * Volatile and version-only paths (IGNORE) never produce lines.
-  * An approval suppresses a line when path matches (fnmatch), op matches
-    ("+", "-", "~", "*") and value matches (fnmatch, default "*"), and its
-    scope is "*" or equals --scope.
+  * An approval suppresses a line when path matches, op matches ("+", "-",
+    "~", "*") and value matches (default "*"), and --scope matches its scope
+    (default "*"). path, value and scope are fnmatch patterns; path and value
+    can also be lists of patterns.
 
 Exit status: 0 = no unapproved change, 1 = unapproved changes, 2 = usage error.
 """
@@ -85,14 +86,20 @@ def load(path):
     return pqc_to_tree(doc) if "results" in doc else doc
 
 
+def matches(text, patterns):
+    if isinstance(patterns, str):
+        patterns = [patterns]
+    return any(fnmatch.fnmatchcase(text, pat) for pat in patterns)
+
+
 def approved(line, approvals, scope):
     op, path, value = line
     for a in approvals:
-        if a.get("scope", "*") not in ("*", scope):
+        if not matches(scope, a.get("scope", "*")):
             continue
         if a.get("op", "*") not in ("*", op):
             continue
-        if fnmatch.fnmatchcase(path, a["path"]) and fnmatch.fnmatchcase(value, a.get("value", "*")):
+        if matches(path, a["path"]) and matches(value, a.get("value", "*")):
             return a
     return None
 
@@ -102,7 +109,7 @@ def main():
     ap.add_argument("old")
     ap.add_argument("new")
     ap.add_argument("--approved", help="JSON list of {scope,path,op,value,reason,ref}")
-    ap.add_argument("--scope", default="*", help="e.g. fips-on-vs-off, 16.0-vs-16.1")
+    ap.add_argument("--scope", default="", help="e.g. fips_off-vs-fips_kernel, 16.0-vs-16.1")
     ap.add_argument("--all", action="store_true", help="also print approved lines")
     args = ap.parse_args()
     approvals = []

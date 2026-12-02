@@ -90,12 +90,22 @@ only recorded.
 
 `approvals.json` is a list of objects:
 
-    {"scope": "fips_off-vs-fips_kernel", "path": "openssl.algorithms.kem.*",
-     "op": "-", "value": "X448*", "reason": "X448 is not FIPS approved", "ref": "bsc#..."}
+    {"scope": "fips_off-vs-fips_*", "path": "openssl.algorithms.kem",
+     "op": "-", "value": ["X25519", "X448"], "reason": "not FIPS approved", "ref": "bsc#..."}
 
-`path` and `value` are fnmatch patterns, `op` is `+`, `-`, `~` or `*`, and
-`scope` is `*` or the `--scope` of the diff. An approved line is no longer
-reported (`--all` shows it with the reason).
+`scope`, `path` and `value` are fnmatch patterns (case-sensitive), and `path`
+and `value` can also be lists of patterns. `op` is `+`, `-`, `~` or `*`
+(default). An approval applies when the `--scope` of the diff matches its
+scope. The test uses `fips_off-vs-fips_kernel` and `fips_off-vs-fips_env`, so
+kernel-only approvals (`proc_crypto`, `kernel_fips_disabled`) use the first
+and library approvals use `fips_off-vs-fips_*`. A `/proc/crypto` path contains
+the driver in brackets, which fnmatch reads as a character class: match it
+with `*` (`proc_crypto.stdrng *.selftest`).
+
+An approved line is no longer reported; `--all` shows it with the reason, and
+the test uploads that output as `fips_diff.txt`. Known bugs are approved with
+their `ref`. Approve a whole subtree (`crypto_policies.*`) only when its effect
+is checked elsewhere.
 
 ## Adding a collector
 

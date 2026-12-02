@@ -56,13 +56,16 @@
    ],
    "known_gaps": {
     "tls: openssl s_client -> stunnel (server mode)": {
-     "*": "stunnel hard-codes P-256:P-521:P-384 when fips = yes"
+     "*": "bsc#1292862: stunnel hard-codes P-256:P-521:P-384 when fips = yes"
     },
     "tls: stunnel (client mode) -> openssl s_server": {
-     "*": "stunnel hard-codes P-256:P-521:P-384 when fips = yes"
+     "*": "bsc#1292862: stunnel hard-codes P-256:P-521:P-384 when fips = yes"
     },
     "ssh: curl sftp (libssh) -> sshd": {
      "*": "libssh 0.11 has no ML-KEM"
+    },
+    "ssh: openssh ssh -> sshd": {
+     "*": "bsc#1292860: the FIPS policy and ssh -Q kex have no ML-KEM key exchange"
     }
    }
   }
