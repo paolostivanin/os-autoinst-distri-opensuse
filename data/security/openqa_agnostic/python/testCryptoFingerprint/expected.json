@@ -5,7 +5,8 @@
   "Pairs not listed are only recorded.",
   "known_gaps: pair -> {VERSION_ID prefix or '*': reason}. A listed gap turns a failure into xfail.",
   "The security team confirmed that ML-KEM and Ed25519 are approved in FIPS mode on SLE 16,",
-  "so FIPS mode expects the same PQC coverage as non-FIPS mode."
+  "so FIPS mode expects the same PQC coverage as non-FIPS mode.",
+  "known_probe_failures: pair -> [{match: regex on the probe output, reason}]; a failed probe whose output matches is xfail, in every FIPS mode."
  ],
  "modes": {
   "off": {
@@ -69,5 +70,13 @@
     }
    }
   }
+ },
+ "known_probe_failures": {
+  "ssh: curl sftp (libssh) -> sshd": [
+   {
+    "match": "Could not set remote port",
+    "reason": "bsc#1292913: curl >= 8.20 passes a uint16_t port to libssh, which breaks big-endian (s390x) for ports >= 32768"
+   }
+  ]
  }
 }

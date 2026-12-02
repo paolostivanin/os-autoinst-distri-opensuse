@@ -7,7 +7,8 @@ survives reboots, so a later run in another FIPS mode can diff against it.
 
 - test_fingerprint_collected: the collector ran and found the core stacks
 - test_pqc_default[pair]: the pair negotiated a PQC group when expected.json
-  says so for this FIPS mode; known gaps are xfail, other pairs are recorded
+  says so for this FIPS mode; known gaps are xfail, other pairs are recorded.
+  A probe that fails with an output listed in known_probe_failures is xfail
 - test_fips_diff: with FIPS on, diff against the fips_off snapshot and fail
   on changes that approvals.json does not cover
 """
@@ -44,7 +45,9 @@ MODE = fips_mode()
 LABEL = f"fips_{MODE}"
 OUT = os.path.join(STATE_DIR, LABEL)
 with open(os.path.join(HERE, "expected.json")) as _f:
-    EXPECTED = json.load(_f)["modes"].get(MODE, {"expect_pqc": [], "known_gaps": {}})
+    _expected = json.load(_f)
+EXPECTED = _expected["modes"].get(MODE, {"expect_pqc": [], "known_gaps": {}})
+KNOWN_PROBE_FAILURES = _expected.get("known_probe_failures", {})
 
 # Every pair probe_pqc.py can produce: missing tools turn into skips
 PAIRS = [
@@ -123,6 +126,9 @@ def test_pqc_default(matrix, pair):
         note = r.get("note", "")
         if "not installed" in note or "not shipped" in note:
             pytest.skip(note)
+        for known in KNOWN_PROBE_FAILURES.get(pair, []):
+            if re.search(known["match"], r.get("raw_tail", "")):
+                pytest.xfail(f"known bug: {known['reason']}")
         pytest.fail(f"probe failed: {note}\n{r.get('raw_tail', '')[-1500:]}")
     print(f"{pair}: {r['negotiated']} (pqc={r['pqc']})")
     if pair not in EXPECTED["expect_pqc"] or r["pqc"]:

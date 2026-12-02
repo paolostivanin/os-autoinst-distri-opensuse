@@ -86,6 +86,11 @@ post-quantum group. `known_gaps` maps a pair to `{VERSION_ID prefix or "*":
 reason}` and turns the failure into an xfail. Pairs that are not listed are
 only recorded.
 
+A probe that fails (no negotiated group) fails the test, unless its output
+matches a `known_probe_failures` entry (`pair: [{match: regex, reason}]`):
+then it is an xfail. Match on the exact error message, so that other failures
+of the same pair still fail.
+
 ## Approvals
 
 `approvals.json` is a list of objects:
