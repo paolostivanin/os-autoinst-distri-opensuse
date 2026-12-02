@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Diff two crypto fingerprints (or PQC matrices) with an approval file (prototype).
+"""Diff two crypto fingerprints (or PQC matrices) with an approval file.
 
     python3 -I diff.py OLD.json NEW.json [--approved approvals.json] [--scope SCOPE] [--all]
 

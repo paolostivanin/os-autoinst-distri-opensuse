@@ -108,6 +108,12 @@ def test_fingerprint_collected(fingerprint):
     assert fingerprint["openssl"]["algorithms"]["kem"], "openssl lists no KEM algorithms"
 
 
+def test_probe_errors(matrix):
+    # A probe step that raised is recorded under "?", so its pairs would only show as not probed
+    errors = [r["note"] for r in matrix.values() if r.get("note", "").startswith("probe error")]
+    assert not errors, "\n".join(errors)
+
+
 @pytest.mark.parametrize("pair", PAIRS, ids=[slug(p) for p in PAIRS])
 def test_pqc_default(matrix, pair):
     r = matrix.get(pair)

@@ -113,7 +113,8 @@ class Server:
 def client(cmd, stdin_data="", env=None, timeout=TIMEOUT):
     try:
         p = subprocess.run(cmd, input=stdin_data, capture_output=True, text=True, timeout=timeout, env=env)
-        return p.stdout + p.stderr
+        # A negative status is a signal: a crashing client must not look like a refused handshake
+        return p.stdout + p.stderr + (f"\n[client exit status {p.returncode}]" if p.returncode else "")
     except subprocess.TimeoutExpired as e:
         out = (e.stdout or b"") + (e.stderr or b"")
         return (out.decode(errors="replace") if isinstance(out, bytes) else out) + "\n[client timeout]"
@@ -399,7 +400,7 @@ class Probe:
         ]
         if have("curl") and "sftp" in subprocess.run(["curl", "-V"], capture_output=True, text=True).stdout:
             clients.append(("curl sftp (libssh)",
-                            lambda p: ["curl", "-sk", "--max-time", "5", f"sftp://nobody@127.0.0.1:{p}/"], None))
+                            lambda p: ["curl", "-sSkv", "--max-time", "5", f"sftp://nobody@127.0.0.1:{p}/"], None))
         for name, mk, note in clients:
             port = free_port()
             vendor = [c for c in ("/etc/ssh/sshd_config", "/usr/etc/ssh/sshd_config") if os.path.exists(c)]
@@ -429,7 +430,9 @@ class Probe:
                 srv.stop()
             kex = parse_ssh_kex(srv.output()) or parse_ssh_kex(out)
             note = f"{note}; sshd config: {src}" if note else f"sshd config: {src}"
-            self.record("ssh", name, "sshd", "sshd -d", kex, note=note, raw=out + srv.output())
+            # client last: record() keeps only the tail
+            self.record("ssh", name, "sshd", "sshd -d", kex, note=note,
+                        raw=srv.output() + "\n--- client ---\n" + out)
 
 
 PQC_RE = re.compile(r"mlkem|ml-kem|kyber|sntrup|frodo|hqc|bike", re.I)
@@ -484,15 +487,15 @@ def main():
                 continue
             try:
                 step()
-            except Exception as e:  # prototype: keep going
+            except Exception as e:  # one broken probe must not hide the others
                 pr.record("?", step.__name__, "?", "-", None, note=f"probe error: {e!r}")
         doc = {"meta": meta, "results": pr.results}
-    with open(args.output, "w") as f:
-        json.dump(doc, f, indent=1)
-        f.write("\n")
     env = [v for v in ("OPENSSL_FORCE_FIPS_MODE", "GNUTLS_FORCE_FIPS_MODE", "LIBGCRYPT_FORCE_FIPS_MODE")
            if v in os.environ]
     meta["fips_env"] = env
+    with open(args.output, "w") as f:
+        json.dump(doc, f, indent=1)
+        f.write("\n")
     fips_txt = f"fips_enabled={fips}" + (f", FIPS env: {' '.join(env)}" if env else "")
     label = f"{meta['os']} {meta['version'] or ''} ({fips_txt}, policy={policy})"
     if args.md:

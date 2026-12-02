@@ -1,5 +1,5 @@
 [
- {"scope": "fips_off-vs-fips_*", "path": "meta.fips.*", "op": "~",
+ {"scope": "fips_off-vs-fips_*", "path": "meta.fips.*",
   "reason": "FIPS mode was enabled"},
  {"scope": "fips_off-vs-fips_*", "path": "crypto_policies.*",
   "reason": "the system policy switches from DEFAULT to FIPS; the effect is checked in the openssh, gnutls and openssl sections and in the PQC matrix"},
@@ -14,7 +14,7 @@
  {"scope": "fips_off-vs-fips_kernel", "path": "kernel_fips_disabled", "op": "+",
   "value": ["blake2b-*", "*blowfish*", "*camellia*", "cast5", "cast6", "des", "*des3_ede*", "fcrypt", "md4", "md5",
             "michael_mic", "rmd160", "*serpent*", "*twofish*", "wp256", "wp384", "wp512", "sm3", "*sm4*",
-            "compress_null", "digest_null"],
+            "compress_null", "digest_null", "*(des)", "chacha20"],
   "reason": "not FIPS approved"},
  {"scope": "fips_off-vs-fips_kernel", "path": "kernel_fips_disabled", "op": "+",
   "value": ["ecdh-nist-p192", "ecdsa-nist-p192"],
@@ -27,8 +27,8 @@
   "reason": "not approved as standalone algorithms (ghash and cbcmac are approved only inside gcm and ccm)"},
  {"scope": "fips_off-vs-fips_kernel", "path": "kernel_fips_disabled", "op": "+", "value": "dh",
   "reason": "plain dh is not allowed in FIPS mode, only the named ffdhe*(dh) groups"},
- {"scope": "fips_off-vs-fips_kernel", "path": "kernel_fips_disabled", "op": "+", "value": "ecb(aes)",
-  "reason": "the SUSE FIPS kernel disables every ecb() template", "ref": "bsc#1290605"},
+ {"scope": "fips_off-vs-fips_kernel", "path": "kernel_fips_disabled", "op": "+", "value": ["ecb(aes)", "ecb(paes)"],
+  "reason": "the SUSE FIPS kernel disables every ecb() template (paes: s390x protected-key AES)", "ref": "bsc#1290605"},
  {"scope": "fips_off-vs-fips_kernel", "path": "kernel_fips_disabled", "op": "+", "value": "ecb(cipher_null)",
   "reason": "known bug: breaks IPsec ESP (seqiv/echainiv need it) in FIPS mode", "ref": "bsc#1290605"},
 
